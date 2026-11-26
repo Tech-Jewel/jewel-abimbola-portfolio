@@ -45,9 +45,9 @@ export const PROJECTS = [
 		role: "UI/UX Designer",
 		year: "2025",
 		tools: "Figma",
-		cover: "/images/flux-cover.png",
-		images: [],
-		behance: "",
+		cover: "/images/monexa-cover.png",
+		images: ["/images/monexa-cover.png", "/images/flux-cover.png"],
+		behance: "https://www.behance.net/gallery/258095093/MONEXA",
 		overview: [
 			"Monexa is an all-in-one personal finance app designed to make managing money simpler, more convenient and more secure. From sending and receiving money to paying bills, purchasing airtime and data, and scheduling payments ahead of time, Monexa brings essential financial activities into one place.",
 			"I designed the mobile experience with a focus on simplifying everyday financial tasks, helping users stay in control of their money while making financial management feel more seamless and accessible.",
