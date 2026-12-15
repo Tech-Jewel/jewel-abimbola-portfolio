@@ -3,7 +3,7 @@ export const CONTACT = {
 	email: "jewel4techh@gmail.com",
 	whatsapp: "https://wa.me/2349077819614",
 	linkedin: "https://www.linkedin.com/in/jewel-abimbola-8653bb270",
-	behance: "https://www.behance.net/jewel-abimbola",
+	behance: "https://www.behance.net/oluwamaabimbol",
 };
 // whatsapp: use a full link such as "https://wa.me/234XXXXXXXXXX"
 export const STAGES = [
@@ -84,7 +84,7 @@ export const PROJECTS = [
 		tools: "",
 		cover: "/images/strack-cover.png",
 		images: ["/images/strack design.png"],
-		behance: "www.behance.net",
+		behance: "",
 		overview: [
 			"Strack is a walking-tracker concept built on one idea: small daily steps add up. It turns a personal step goal into something you can share, compare and celebrate with the people around you.",
 			"I designed the full flow, from onboarding and goal setting to the daily dashboard, leaderboard, community feed and friend discovery.",
@@ -120,7 +120,7 @@ export const PROJECTS = [
 		tools: "Figma",
 		cover: "images/Bebely-cover.png",
 		images: ["/images/bebely design.png", "/images/bebely-signup-desktop.png"],
-		behance: "www.behance.net",
+		behance: "",
 		overview: [
 			"Bebely is an e-commerce platform that brings baby essentials together in one convenient place. From clothing and toys to feeding products, skincare and baby food, it helps parents find the things their little ones need without the hassle of shopping across multiple stores.",
 			"I designed the shopping experience from account creation and product discovery to product details and checkout, focusing on making each step clear, convenient and reassuring for parents.",

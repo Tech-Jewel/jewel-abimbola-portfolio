@@ -188,6 +188,34 @@ export default function Work() {
 		NAMES = PROJECTS.map((p) => p.name);
 	if (open != null) last.current = open;
 	const P = PROJECTS[last.current];
+	const ci = c % N; // c can be N while on the copy of card 1
+	// --- autoplay state ---
+	const car = useRef(null),
+		cR = useRef(0),
+		pR = useRef(0),
+		openedAt = useRef(null),
+		wasOpen = useRef(false),
+		settle = useRef(0),
+		touchR = useRef(false);
+	cR.current = c;
+	pR.current = p;
+	const [focusIn, setFocusIn] = useState(false),
+		[touching, setTouching] = useState(false),
+		[dragging, setDragging] = useState(false),
+		[inView, setInView] = useState(false),
+		[tabOn, setTabOn] = useState(
+			typeof document === "undefined" || !document.hidden,
+		),
+		[tick, setTick] = useState(0);
+	const restart = () => setTick((t) => t + 1);
+	const running =
+		!reduce &&
+		!focusIn &&
+		!touching &&
+		!dragging &&
+		open == null &&
+		inView &&
+		tabOn;
 	useEffect(() => {
 		const e = tr.current;
 		const f = () => {
@@ -212,15 +240,73 @@ export default function Work() {
 				}
 			});
 			setC(best);
+			// Once scrolling settles on the copy of card 1, swap to the real one.
+			clearTimeout(settle.current);
+			if (best === N)
+				settle.current = setTimeout(() => {
+					if (!d.current.on && !touchR.current) wrap();
+				}, 150);
 		};
 		f();
 		e.addEventListener("scroll", f, { passive: true });
 		addEventListener("resize", f);
+		// The copy is decorative: keep it out of the tab order.
+		e.lastElementChild
+			.querySelectorAll("button,a")
+			.forEach((b) => b.setAttribute("tabindex", "-1"));
 		return () => {
+			clearTimeout(settle.current);
 			e.removeEventListener("scroll", f);
 			removeEventListener("resize", f);
 		};
 	}, []);
+	// Scroll the track so card i sits at the snap point.
+	const toCard = (i) => {
+		const e = tr.current,
+			k = e && e.children[i];
+		if (!k) return;
+		e.scrollTo({
+			left: k.offsetLeft - e.children[0].offsetLeft,
+			behavior: reduce ? "auto" : "smooth",
+		});
+	};
+	// Seamless loop: the track ends with a copy of card 1 (index N). Sitting on
+	// the copy, jump instantly by the copy→original distance; it looks identical.
+	const wrap = () => {
+		const e = tr.current,
+			k = e && e.children[N];
+		if (!k) return false;
+		const dist = k.offsetLeft - e.children[0].offsetLeft;
+		if (e.scrollLeft < dist - e.clientWidth * 0.5) return false;
+		e.scrollLeft -= dist;
+		return true;
+	};
+	const next = () => {
+		if (cR.current >= N && wrap()) cR.current = 0;
+		toCard(Math.min(cR.current + 1, N));
+	};
+	// Off-screen + hidden-tab detection.
+	useEffect(() => {
+		const io = new IntersectionObserver((a) => setInView(a[0].isIntersecting), {
+			threshold: 0.25,
+		});
+		io.observe(car.current);
+		const vis = () => setTabOn(!document.hidden);
+		document.addEventListener("visibilitychange", vis);
+		return () => {
+			io.disconnect();
+			document.removeEventListener("visibilitychange", vis);
+		};
+	}, []);
+	// The 5s countdown: restarts whenever it resumes or after any manual move.
+	useEffect(() => {
+		if (!running) return;
+		const t = setTimeout(() => {
+			next();
+			restart();
+		}, 5000);
+		return () => clearTimeout(t);
+	}, [running, tick]);
 	const close = () => {
 		pr.current &&
 			pr.current.querySelectorAll("video").forEach((v) => v.pause());
@@ -228,7 +314,11 @@ export default function Work() {
 	};
 	useEffect(() => {
 		if (open == null) return;
-		back.current = document.activeElement;
+		// Only capture on the first open, not when stepping Next/Previous.
+		if (!wasOpen.current) {
+			openedAt.current = open;
+			back.current = document.activeElement;
+		}
 		document.body.style.overflow = "hidden";
 		setTimeout(() => cb.current && cb.current.focus(), 50);
 		const k = (e) => {
@@ -251,8 +341,27 @@ export default function Work() {
 		return () => {
 			document.removeEventListener("keydown", k);
 			document.body.style.overflow = "";
-			back.current && back.current.focus && back.current.focus();
 		};
+	}, [open]);
+	// On close: if the visitor moved projects inside the panel, bring the
+	// carousel to that project and return focus to its card.
+	useEffect(() => {
+		if (open != null) {
+			wasOpen.current = true;
+			return;
+		}
+		if (!wasOpen.current) return;
+		wasOpen.current = false;
+		const i = last.current,
+			moved = i !== openedAt.current;
+		let f = back.current;
+		if (moved && f && tr.current && tr.current.contains(f)) {
+			const k = tr.current.children[i];
+			f = (k && k.querySelector(".vc")) || f;
+		}
+		f && f.focus && f.focus({ preventScroll: true });
+		if (moved) toCard(i);
+		restart();
 	}, [open]);
 	const go = (k) =>
 		tr.current.scrollBy({
@@ -269,6 +378,7 @@ export default function Work() {
 		};
 		tr.current.classList.add("drag");
 		cu.current.classList.add("dn");
+		setDragging(true);
 	};
 	const mv = (e) => {
 		if (e.pointerType !== "mouse") return;
@@ -286,6 +396,10 @@ export default function Work() {
 		}
 	};
 	const up = () => {
+		if (d.current.on) {
+			setDragging(false);
+			restart();
+		}
 		d.current.on = false;
 		tr.current.classList.remove("drag");
 		cu.current.classList.remove("dn");
@@ -295,12 +409,13 @@ export default function Work() {
 		cu.current.classList.remove("on");
 	};
 	const G = (n) => h("b", { className: "gn", "aria-hidden": "true" }, n);
-	const card = (x, i) =>
+	const card = (x, i, clone) =>
 		h(
 			"article",
 			{
-				key: x.id,
+				key: clone ? "loop-copy" : x.id,
 				className: "p pc " + x.cls,
+				"aria-hidden": clone ? "true" : undefined,
 				onClick: () => {
 					if (!d.current.moved) setOpen(i);
 				},
@@ -323,10 +438,7 @@ export default function Work() {
 		"section",
 		{
 			id: "work",
-			style: {
-				paddingTop: "clamp(24px,4vw,56px)",
-				paddingBottom: "clamp(56px,7vw,100px)",
-			},
+			style: { paddingTop: "clamp(18px,3vw,42px)" },
 		},
 		h("div", { className: "cur mono", "aria-hidden": "true", ref: cu }, "Drag"),
 		h(
@@ -352,51 +464,90 @@ export default function Work() {
 		h(
 			"div",
 			{
-				className: "track",
-				ref: tr,
-				tabIndex: 0,
-				role: "region",
-				"aria-label": "Selected projects, scroll horizontally",
-				onPointerDown: dn,
-				onPointerMove: mv,
-				onPointerUp: up,
-				onPointerLeave: lv,
-				onPointerCancel: up,
+				className: "car",
+				ref: car,
+				// Pause only for keyboard focus (mouse clicks don't count).
+				onFocus: (e) => {
+					let kb = true;
+					try {
+						kb = e.target.matches(":focus-visible");
+					} catch (_) {}
+					setFocusIn(kb);
+				},
+				onBlur: (e) => {
+					if (!e.currentTarget.contains(e.relatedTarget)) setFocusIn(false);
+				},
+				onTouchStart: () => {
+					touchR.current = true;
+					setTouching(true);
+				},
+				onTouchEnd: () => {
+					touchR.current = false;
+					setTouching(false);
+					restart();
+				},
+				onTouchCancel: () => {
+					touchR.current = false;
+					setTouching(false);
+					restart();
+				},
 			},
-			PROJECTS.map((x, i) => card(x, i)),
-		),
-		h(
-			"div",
-			{ className: "wrap" },
 			h(
 				"div",
-				{ className: "ctl" },
-				h("span", { className: "now", key: c }, NAMES[c]),
+				{
+					className: "track",
+					ref: tr,
+					tabIndex: 0,
+					role: "region",
+					"aria-label": "Selected projects, scroll horizontally",
+					onPointerDown: dn,
+					onPointerMove: mv,
+					onPointerUp: up,
+					onPointerLeave: lv,
+					onPointerCancel: up,
+				},
+				PROJECTS.map((x, i) => card(x, i)),
+				// copy of card 1 so the loop 5 → 1 slides forward instead of rewinding
+				card(PROJECTS[0], 0, true),
+			),
+			h(
+				"div",
+				{ className: "wrap" },
 				h(
 					"div",
-					{ className: "pg", "aria-hidden": "true" },
-					h("i", { style: { "--p": Math.max(0.08, (c + 1) / N) } }),
-				),
-				h("span", { className: "mono" }, "0" + (c + 1) + " / 0" + N),
-				h(
-					"button",
-					{
-						className: "arw",
-						"aria-label": "Previous projects",
-						disabled: p < 0.01,
-						onClick: () => go(-1),
-					},
-					"←",
-				),
-				h(
-					"button",
-					{
-						className: "arw",
-						"aria-label": "Next projects",
-						disabled: p > 0.99,
-						onClick: () => go(1),
-					},
-					"→",
+					{ className: "ctl" },
+					h("span", { className: "now", key: ci }, NAMES[ci]),
+					h(
+						"div",
+						{ className: "pg", "aria-hidden": "true" },
+						h("i", { style: { "--p": Math.max(0.08, (ci + 1) / N) } }),
+					),
+					h("span", { className: "mono" }, "0" + (ci + 1) + " / 0" + N),
+					h(
+						"button",
+						{
+							className: "arw",
+							"aria-label": "Previous projects",
+							disabled: p < 0.01,
+							onClick: () => {
+								go(-1);
+								restart();
+							},
+						},
+						"←",
+					),
+					h(
+						"button",
+						{
+							className: "arw",
+							"aria-label": "Next projects",
+							onClick: () => {
+								next();
+								restart();
+							},
+						},
+						"→",
+					),
 				),
 			),
 		),

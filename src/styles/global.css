@@ -187,6 +187,17 @@ nav ul a.on::after {
 	.menu {
 		position: relative;
 		z-index: 2;
+		min-height: 44px;
+		min-width: 44px;
+	}
+	/* logo stays visible (and tappable) above the open menu */
+	.logo {
+		position: relative;
+		z-index: 2;
+		min-height: 44px;
+	}
+	nav.mopen {
+		color: var(--porcelain);
 	}
 }
 
@@ -194,13 +205,12 @@ nav ul a.on::after {
 .hero {
 	background: var(--ink);
 	color: var(--porcelain);
-	min-height: 110vh;
-	min-height: 110svh;
 	position: relative;
 	display: flex;
-	align-items: start;
+	align-items: center;
 	justify-content: left;
-	padding: 100px 0 120px;
+	/* sized to content: nav clearance on top; room for the Scroll/Lagos row + curve below */
+	padding: calc(64px + clamp(40px, 6vw, 88px)) 0 clamp(196px, 15vw, 212px);
 	overflow: hidden;
 }
 
@@ -236,7 +246,7 @@ nav ul a.on::after {
 }
 
 h1 {
-	font: 500 clamp(44px, 6.2vw, 96px)/0.98 var(--display);
+	font: 500 clamp(38px, 5.3vw, 82px)/0.98 var(--display);
 	letter-spacing: -0.04em;
 	margin: 0;
 }
@@ -363,7 +373,7 @@ h1 em i {
 .art {
 	position: relative;
 	aspect-ratio: 1;
-	max-width: 520px;
+	max-width: 460px;
 	width: 100%;
 	justify-self: center;
 	opacity: 0;
@@ -441,7 +451,7 @@ h1 em i {
 
 @media (max-width: 860px) {
 	.hero {
-		padding: 100px 0 120px;
+		padding: 128px 0 180px;
 		justify-content: center;
 		align-items: center;
 	}
@@ -469,17 +479,18 @@ h1 em i {
 	} */
 
 	.hero .meta {
-		bottom: 84px;
+		bottom: 64px;
 	}
 
 	h1 {
-		font-size: clamp(42px, 8vw, 68px);
+		font-size: clamp(36px, 6.8vw, 58px);
 	}
 }
 
 @media (max-width: 480px) {
 	.hero {
-		padding-top: 90px;
+		padding-top: 112px;
+		padding-bottom: 168px;
 	}
 
 	.eyebrow {
@@ -488,7 +499,7 @@ h1 em i {
 	}
 
 	h1 {
-		font-size: clamp(38px, 10vw, 48px);
+		font-size: clamp(33px, 8.5vw, 41px);
 	}
 
 	.intro {
@@ -506,7 +517,7 @@ h1 em i {
 	}
 
 	.hero .meta {
-		bottom: 76px;
+		bottom: 56px;
 	}
 }
 
@@ -534,8 +545,11 @@ h1 em i {
 } */
 
 /* sections */
+:root {
+	--edge: clamp(40px, 7vw, 100px); /* divider height, see .edge */
+}
 section {
-	padding: clamp(72px, 10vw, 150px) 0;
+	padding: clamp(36px, 4.5vw, 64px) 0 calc(var(--edge) + clamp(28px, 3.5vw, 52px));
 	height: 100%;
 }
 .sh {
@@ -551,7 +565,7 @@ section {
 }
 .sh h2 {
 	grid-column: 1/10;
-	font: 500 clamp(30px, 4vw, 58px)/1.04 var(--display);
+	font: 500 clamp(24px, 2.9vw, 42px)/1.08 var(--display);
 	letter-spacing: -0.03em;
 	margin: 0;
 }
@@ -583,13 +597,19 @@ section {
 
 /* projects: horizontal track */
 .track {
+	--snap: max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad)));
+	--cw: max(
+		290px,
+		min(1080px, calc(100vw - 2 * var(--pad) - clamp(60px, 12vw, 180px)))
+	);
 	display: flex;
 	gap: clamp(18px, 2.5vw, 36px);
 	overflow-x: auto;
 	scroll-snap-type: x mandatory;
-	padding: 14px var(--pad) 30px
-		max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad)));
-	scroll-padding-left: max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad)));
+	/* right padding lets the last card (the loop copy of card 1) reach the snap point */
+	padding: 14px max(var(--pad), calc(100vw - var(--snap) - var(--cw))) 30px
+		var(--snap);
+	scroll-padding-left: var(--snap);
 	scrollbar-width: none;
 	-webkit-overflow-scrolling: touch;
 	overscroll-behavior-x: contain;
@@ -612,10 +632,7 @@ section {
 	--a: 1;
 	flex: 0 0 auto;
 	scroll-snap-align: start;
-	width: max(
-		290px,
-		min(1080px, calc(100vw - 2 * var(--pad) - clamp(60px, 12vw, 180px)))
-	);
+	width: var(--cw);
 	--ch: clamp(300px, calc(100svh - 500px), 460px);
 	height: 600px;
 	padding: clamp(22px, 2.8vw, 44px);
@@ -639,7 +656,7 @@ section {
 	z-index: 2;
 }
 .p h3 {
-	font: 500 clamp(30px, 3.9vw, 60px)/1 var(--display);
+	font: 500 clamp(24px, 3.1vw, 48px)/1.02 var(--display);
 	letter-spacing: -0.035em;
 	margin: 8px 0 10px;
 }
@@ -948,8 +965,7 @@ section {
 	opacity: 0.3;
 	cursor: default;
 	box-shadow: none;
-}
-.hint {
+}.hint {
 	color: var(--mut);
 	margin: 0 0 6px;
 }
@@ -1285,13 +1301,16 @@ section {
 	min-width: 28px;
 }
 .st .nm {
-	font: 500 clamp(32px, 4.6vw, 64px)/1 var(--display);
-	letter-spacing: -0.03em;
+	font: 500 clamp(18px, 2.2vw, 30px)/1.1 var(--display);
+	letter-spacing: -0.02em;
 	transition:
+		font-size 0.45s var(--ease),
 		transform 0.5s var(--ease),
 		color 0.4s;
 }
 .st.on .nm {
+	font-size: clamp(24px, 2.7vw, 38px);
+	letter-spacing: -0.03em;
 	color: var(--tangerine);
 	transform: translateX(10px);
 }
@@ -1369,7 +1388,7 @@ section {
 	grid-column: 7/-1;
 }
 .ab h2 {
-	font: 500 clamp(30px, 4.2vw, 58px)/1.05 var(--display);
+	font: 500 clamp(24px, 2.9vw, 42px)/1.08 var(--display);
 	letter-spacing: -0.03em;
 	margin: 14px 0 24px;
 }
@@ -1514,6 +1533,15 @@ section {
 	flex-wrap: wrap;
 	gap: 12px;
 	padding: 16px 0 calc(20px + env(safe-area-inset-bottom, 0px));
+	/* keep clear of the fixed back-to-top button (right offset + 56px + 12px gap),
+	   minus the space the .wrap gutter already provides */
+	padding-right: max(
+		0px,
+		calc(
+			clamp(16px, 2.4vw, 32px) + 68px -
+				max(var(--pad), calc((100vw - 1440px) / 2 + var(--pad)))
+		)
+	);
 	color: var(--olive);
 	border-top: 1px solid rgba(247, 242, 233, 0.14);
 }
@@ -1626,7 +1654,7 @@ footer {
 	left: 0;
 	right: 0;
 	top: 0;
-	height: clamp(40px, 7vw, 100px);
+	height: var(--edge);
 	transform: translateY(calc(-100% + 1px));
 	pointer-events: none;
 	overflow: hidden;
@@ -1674,10 +1702,10 @@ footer {
 	grid-column: 8/-1;
 }
 .ct h2 {
-	font: 500 clamp(40px, 6.2vw, 100px)/1 var(--display);
+	font: 500 clamp(32px, 4.45vw, 64px)/1.02 var(--display);
 	letter-spacing: -0.04em;
 	margin: 18px 0 24px;
-	max-width: 11ch;
+	max-width: 15ch;
 }
 .ct h2 em {
 	position: relative;
